@@ -1,6 +1,6 @@
 const { createClient } = window.supabase; // bibliothèque hébergée sur le site (vendor/)
-import { NOYAU_URL, NOYAU_CLE_PUBLIQUE } from "./config.js";
-import { chargerTout, decider, envoyerDemande, jourLocal } from "./donnees.js";
+import { NOYAU_URL, NOYAU_CLE_PUBLIQUE } from "./config.js?v=202612082011";
+import { chargerTout, decider, envoyerDemande, jourLocal } from "./donnees.js?v=202612082011";
 
 const db = createClient(NOYAU_URL, NOYAU_CLE_PUBLIQUE, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = (s) => document.querySelector(s);
