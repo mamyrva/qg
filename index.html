@@ -10,17 +10,17 @@
 <meta name="apple-mobile-web-app-title" content="QG">
 <meta name="robots" content="noindex, nofollow">
 <title>QG</title>
-<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") || localStorage.getItem("qg-theme") || "sombre";</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://txdkvbfhhoyxpgpcqstu.supabase.co wss://txdkvbfhhoyxpgpcqstu.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="theme.js"></script>
 <link rel="icon" href="icones/logo-256.png">
 <link rel="apple-touch-icon" href="icones/app-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap" rel="stylesheet">
+<link rel="preload" href="polices/funnel-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg class="sprite" aria-hidden="true">
   <defs>
     <linearGradient id="g-ruban" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#F4F1FF"/><stop offset=".45" stop-color="#7D95FF"/><stop offset=".75" stop-color="#49D3F2"/><stop offset="1" stop-color="#F29BDA"/>
@@ -77,14 +77,14 @@
       <img class="logo-m" src="icones/logo-256.png" alt="QG">
       <span class="date" id="date"></span>
       <span class="etat"><span class="pt"></span>Connecté à ta base</span>
-      <span style="margin-left:auto"></span>
+      <span class="pousse"></span>
       <button class="theme" type="button" aria-label="Changer de thème"><svg class="i lune"><use href="#i-lune"/></svg><svg class="i soleil"><use href="#i-soleil"/></svg></button>
     </div>
 
     <div class="brief">
       <div class="visage" aria-hidden="true"><i></i><i></i></div>
       <h1 id="bonjour">Bonjour.</h1>
-      <p class="texte" id="brief-texte"><span class="squelette" style="display:block;height:70px"></span></p>
+      <p class="texte" id="brief-texte"><span class="squelette brief-attente"></span></p>
       <p class="source" id="brief-source"></p>
       <form class="parler" id="form-parler">
         <input type="text" name="demande" placeholder="Demande quelque chose à ton agent…" aria-label="Demande à ton agent" autocomplete="off">
@@ -131,6 +131,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="vendor/supabase-2.120.0.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

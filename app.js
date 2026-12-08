@@ -1,4 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+const { createClient } = window.supabase; // bibliothèque hébergée sur le site (vendor/)
 import { NOYAU_URL, NOYAU_CLE_PUBLIQUE } from "./config.js";
 import { chargerTout, decider, envoyerDemande, jourLocal } from "./donnees.js";
 
@@ -106,7 +106,7 @@ function rendreJournee(d) {
   const sansHeure = d.atelier.aujourdhui.map((i) => ({ titre: i.travaux, sous: [i.vehicule?.marque, i.vehicule?.modele].filter(Boolean).join(" ") || "Atelier" }));
   const zone = $("#journee");
   if (!timed.length && !sansHeure.length) {
-    zone.innerHTML = `<div class="vide" style="border:0;padding:4px 0"><b>Rien de prévu aujourd'hui dans QG.</b>Ton agenda Apple apparaîtra ici quand ton agent y aura accès.</div>`;
+    zone.innerHTML = `<div class="vide nu"><b>Rien de prévu aujourd'hui dans QG.</b>Ton agenda Apple apparaîtra ici quand ton agent y aura accès.</div>`;
     return;
   }
   const now = new Date();
@@ -114,18 +114,22 @@ function rendreJournee(d) {
   const fin = Math.max(20, ...timed.map((x) => x.t.getHours() + 1), now.getHours() + 1);
   const pos = (date) => ((date.getHours() + date.getMinutes() / 60 - debut) / (fin - debut)) * 100;
   const heures = [];
-  for (let h = debut; h <= fin; h += 2) heures.push(`<span style="left:${((h - debut) / (fin - debut)) * 100}%">${h} h</span>`);
+  for (let h = debut; h <= fin; h += 2) heures.push(`<span data-left="${((h - debut) / (fin - debut)) * 100}">${h} h</span>`);
   const frise = timed.length ? `
     <div class="frise">
-      ${timed.map((x) => `<i class="tic" style="left:${pos(x.t)}%"></i>`).join("")}
-      ${timed.map((x) => { const p = pos(x.t); const finDroite = p > 75; return `<div class="rdv${x.t < now ? " passe" : ""}${finDroite ? " fin" : ""}" style="${finDroite ? "right:0" : `left:${p}%`};width:22%"><b>${esc(x.titre)}</b><span>${heure(x.t)}${x.sous ? " · " + esc(x.sous) : ""}</span></div>`; }).join("")}
-      <div class="maintenant" style="left:${pos(now)}%" data-heure="${heure(now)}"></div>
+      ${timed.map((x) => `<i class="tic" data-left="${pos(x.t)}"></i>`).join("")}
+      ${timed.map((x) => { const p = pos(x.t); const finDroite = p > 75; return `<div class="rdv${x.t < now ? " passe" : ""}${finDroite ? " fin" : ""}" ${finDroite ? 'data-right="0"' : `data-left="${p}"`} data-width="22"><b>${esc(x.titre)}</b><span>${heure(x.t)}${x.sous ? " · " + esc(x.sous) : ""}</span></div>`; }).join("")}
+      <div class="maintenant" data-left="${pos(now)}" data-heure="${heure(now)}"></div>
       <div class="ligne"></div>
       <div class="heures num">${heures.join("")}</div>
     </div>
     <ul class="liste-jour">${timed.map((x) => `<li class="${x.t < now ? "passe" : ""}"><time class="num">${heure(x.t)}</time><div><b>${esc(x.titre)}</b><span>${esc(x.sous)}</span></div></li>`).join("")}</ul>` : "";
   const liste = sansHeure.length ? `<ul class="jour-sans-heure">${sansHeure.map((x) => `<li><span>Atelier</span><div><b>${esc(x.titre)}</b> · <span>${esc(x.sous)}</span></div></li>`).join("")}</ul>` : "";
   zone.innerHTML = frise + liste + `<p class="note">Ton agenda Apple s'ajoutera ici quand ton agent y aura accès.</p>`;
+  // positions posées par le script (la page interdit les styles écrits dans le HTML)
+  zone.querySelectorAll("[data-left]").forEach((el) => (el.style.left = `${el.dataset.left}%`));
+  zone.querySelectorAll("[data-right]").forEach((el) => (el.style.right = `${el.dataset.right}%`));
+  zone.querySelectorAll("[data-width]").forEach((el) => (el.style.width = `${el.dataset.width}%`));
 }
 
 const STATUTS = {
@@ -175,7 +179,7 @@ function acteurLisible(a) {
 function rendreJournal(d) {
   $("#journal").innerHTML = d.journal.length
     ? d.journal.map((j) => `<li><time class="num">${esc(quand(j.cree_le))}</time><span><b>${esc(acteurLisible(j.acteur))}</b> ${esc(j.quoi)}</span></li>`).join("")
-    : `<li style="grid-template-columns:1fr">Le journal se remplira dès que ton agent fera quelque chose.</li>`;
+    : `<li class="seul">Le journal se remplira dès que ton agent fera quelque chose.</li>`;
 }
 
 // ---------- chargement ----------
@@ -276,3 +280,6 @@ document.querySelector(".theme").addEventListener("click", () => {
 // ---------- se tenir à jour ----------
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#ecran-app").hidden) rafraichir(); });
 setInterval(() => { if (!document.hidden && !$("#ecran-app").hidden) rafraichir(); }, 60_000);
+
+// ---------- démarrage instantané (cache des fichiers du site, jamais des données) ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

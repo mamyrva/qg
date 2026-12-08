@@ -18,7 +18,43 @@ async function lire(q) {
   return count ?? data;
 }
 
+// Construit le tableau à partir des données brutes (même forme, quelle que soit la source).
+function assembler(b, aujourdhui) {
+  return {
+    nom: b.nom || null,
+    actions: b.actions,
+    missions: b.missions,
+    journal: b.journal,
+    atelier: {
+      enCours: b.interventions.filter((i) => i.statut === "en_cours").length,
+      aujourdhui: b.interventions.filter((i) => i.date === aujourdhui),
+    },
+    finances: { depense: Number(b.depense) || 0, budget: Number(b.budget) || 0 },
+    sport: {
+      semaine: b.seances.length,
+      objectif: b.objectif || null,
+      aujourdhui: b.seances.filter((s) => jourLocal(new Date(s.date)) === aujourdhui),
+    },
+    cerveau: { total: Number(b.souvenirs) || 0, neufs: Number(b.souvenirs_neufs) || 0 },
+  };
+}
+
+let rpcAbsente = false;
+
+// Tout le tableau en une seule requête (fonction tableau_de_bord dans la base),
+// sinon, si elle n'est pas encore installée, en plusieurs requêtes envoyées en même temps.
 export async function chargerTout(db, maintenant = new Date()) {
+  const aujourdhui = jourLocal(maintenant);
+  if (!rpcAbsente) {
+    const { data, error } = await db.rpc("tableau_de_bord", { p_jour: aujourdhui, p_lundi: debutSemaine(maintenant).toISOString() });
+    if (!error) return assembler(data, aujourdhui);
+    if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) rpcAbsente = true;
+    else throw new Error(error.message);
+  }
+  return chargerEnPlusieursFois(db, maintenant);
+}
+
+async function chargerEnPlusieursFois(db, maintenant) {
   const aujourdhui = jourLocal(maintenant);
   const debutMois = `${aujourdhui.slice(0, 7)}-01`;
   const lundi = debutSemaine(maintenant).toISOString();
@@ -45,26 +81,12 @@ export async function chargerTout(db, maintenant = new Date()) {
       lire(db.from("memoire").select("id", { count: "exact", head: true }).gte("cree_le", ilYa7j)),
     ]);
 
-  const budget = categories.reduce((s, c) => s + (Number(c.budget_mensuel) || 0), 0);
-  const depense = depenses.reduce((s, o) => s + Math.abs(Number(o.montant) || 0), 0);
-
-  return {
-    nom: profil?.nom || null,
-    actions,
-    missions,
-    journal,
-    atelier: {
-      enCours: interventions.filter((i) => i.statut === "en_cours").length,
-      aujourdhui: interventions.filter((i) => i.date === aujourdhui),
-    },
-    finances: { depense, budget },
-    sport: {
-      semaine: seances.length,
-      objectif: programme?.jours_par_semaine || null,
-      aujourdhui: seances.filter((s) => jourLocal(new Date(s.date)) === aujourdhui),
-    },
-    cerveau: { total: souvenirs || 0, neufs: souvenirsNeufs || 0 },
-  };
+  return assembler({
+    nom: profil?.nom, actions, missions, journal, interventions, seances,
+    depense: depenses.reduce((t, o) => t + Math.abs(Number(o.montant) || 0), 0),
+    budget: categories.reduce((t, c) => t + (Number(c.budget_mensuel) || 0), 0),
+    objectif: programme?.jours_par_semaine, souvenirs, souvenirs_neufs: souvenirsNeufs,
+  }, aujourdhui);
 }
 
 // Enregistre la décision de Maxime sur une action proposée par l'agent.
