@@ -1,0 +1,4 @@
+# Ne jamais publier d'identifiants
+identifiants-agent.txt
+.env*
+.DS_Store
